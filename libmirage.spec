@@ -1,20 +1,34 @@
-# TODO: package docs
+#
+# Conditional build:
+%bcond_without	apidocs		# gtk-doc API documentation
+#
 Summary:	CD-ROM image access library
 Summary(pl.UTF-8):	Biblioteka do obsługi obrazów CD-ROM
 Name:		libmirage
-Version:	1.2.0
-Release:	0.5
-License:	GPL v2
+Version:	3.3.3
+Release:	1
+License:	GPL v2+
 Group:		Libraries
-Source0:	http://dl.sourceforge.net/cdemu/%{name}-%{version}.tar.bz2
-# Source0-md5:	816e61eb72c2851bcf9a074f6249a336
-URL:		http://www.cdemu.org/
-BuildRequires:	glib2-devel >= 1:2.6
-BuildRequires:	gtk-doc-automake >= 1.4
+Source0:	https://downloads.sourceforge.net/cdemu/%{name}-%{version}.tar.xz
+# Source0-md5:	b01eb887ead1c8bbc680f244761673d3
+URL:		https://cdemu.sourceforge.io/
+BuildRequires:	bzip2-devel
+BuildRequires:	cmake >= 3.16
+BuildRequires:	gettext-tools >= 0.15
+BuildRequires:	glib2-devel >= 1:2.38
+BuildRequires:	gobject-introspection-devel >= 1.42.0
+%{?with_apidocs:BuildRequires:	gtk-doc >= 1.4}
+BuildRequires:	intltool >= 0.21
+BuildRequires:	libgcrypt-devel
+BuildRequires:	libsamplerate-devel >= 0.1.0
 BuildRequires:	libsndfile-devel >= 1.0.0
-BuildRequires:	libstdc++-devel >= 5:3.2
-BuildRequires:	libtool
-BuildRequires:	zlib-devel
+BuildRequires:	pkgconfig >= 1:0.16
+BuildRequires:	rpmbuild(macros) >= 1.605
+BuildRequires:	vala
+BuildRequires:	xz-devel >= 5.0.0
+BuildRequires:	zlib-devel >= 1.2.4
+Requires(post,postun):	/sbin/ldconfig
+Requires(post,postun):	shared-mime-info
 BuildRoot:	%{tmpdir}/%{name}-%{version}-root-%(id -u -n)
 
 %description
@@ -28,71 +42,84 @@ Summary:	libmirage development package
 Summary(pl.UTF-8):	libmirage - część dla programistów
 Group:		Development/Libraries
 Requires:	%{name} = %{version}-%{release}
-Requires:	libstdc++-devel >= 5:3.2
 
 %description devel
-Header files for libmirage.
+Header files, GObject Introspection data and Vala API for libmirage.
 
 %description devel -l pl.UTF-8
-Pliki nagłówkowe do biblioteki libmirage.
+Pliki nagłówkowe, dane GObject Introspection i API dla języka Vala
+do biblioteki libmirage.
 
-%package static
-Summary:	libmirage static library
-Summary(pl.UTF-8):	Statyczna biblioteka libmirage
-Group:		Development/Libraries
-Requires:	%{name}-devel = %{version}-%{release}
+%package apidocs
+Summary:	libmirage API documentation
+Summary(pl.UTF-8):	Dokumentacja API libmirage
+Group:		Documentation
+Requires:	gtk-doc-common
+BuildArch:	noarch
 
-%description static
-Static version of libmirage.
+%description apidocs
+libmirage API documentation.
 
-%description static -l pl.UTF-8
-Statyczna wersja biblioteki libmirage.
+%description apidocs -l pl.UTF-8
+Dokumentacja API libmirage.
 
 %prep
 %setup -q
 
 %build
-%{__libtoolize}
-%{__aclocal}
-%{__autoconf}
-%{__autoheader}
-%{__automake}
-%configure \
-	--enable-static
+install -d build
+cd build
+%cmake .. \
+	-DGTKDOC_ENABLED=%{?with_apidocs:ON}%{!?with_apidocs:OFF} \
+	-DPOST_INSTALL_HOOKS=OFF
+
 %{__make}
 
 %install
 rm -rf $RPM_BUILD_ROOT
 
-%{__make} install \
-	DESTDIR=$RPM_BUILD_ROOT \
-	LIBDIR=%{_libdir}
+%{__make} -C build install \
+	DESTDIR=$RPM_BUILD_ROOT
+
+%if %{with apidocs}
+# upstream hardcodes the gtk-doc html dir
+install -d $RPM_BUILD_ROOT%{_gtkdocdir}
+%{__mv} $RPM_BUILD_ROOT%{_datadir}/gtk-doc/html/libmirage $RPM_BUILD_ROOT%{_gtkdocdir}
+%endif
+
+%find_lang %{name}
 
 %clean
 rm -rf $RPM_BUILD_ROOT
 
-%post	-p /sbin/ldconfig
-%postun	-p /sbin/ldconfig
+%post
+/sbin/ldconfig
+%update_mime_database
 
-%files
+%postun
+/sbin/ldconfig
+%update_mime_database
+
+%files -f %{name}.lang
 %defattr(644,root,root,755)
-#%doc AUTHORS ChangeLog INSTALL README
-%attr(755,root,root) %ghost %{_libdir}/libmirage.so.?
+%doc AUTHORS NEWS README
 %attr(755,root,root) %{_libdir}/libmirage.so.*.*.*
-%dir %{_libdir}/libmirage-1.2
-%attr(755,root,root) %{_libdir}/libmirage-*/*.so
-
-%{_datadir}/mime/packages/libmirage*.xml
+%ghost %{_libdir}/libmirage.so.12
+%dir %{_libdir}/libmirage-3.3
+%attr(755,root,root) %{_libdir}/libmirage-3.3/*.so
+%{_datadir}/mime/packages/libmirage-*.xml
+%{_libdir}/girepository-1.0/Mirage-3.2.typelib
 
 %files devel
 %defattr(644,root,root,755)
 %attr(755,root,root) %{_libdir}/libmirage.so
-%{_libdir}/*.la
-%{_libdir}/libmirage-*/*.la
-%{_includedir}/libmirage
+%{_includedir}/libmirage-3.3
 %{_pkgconfigdir}/libmirage.pc
+%{_datadir}/gir-1.0/Mirage-3.2.gir
+%{_datadir}/vala/vapi/libmirage.*
 
-%files static
+%if %{with apidocs}
+%files apidocs
 %defattr(644,root,root,755)
-%{_libdir}/*.a
-%{_libdir}/libmirage-*/*.a
+%{_gtkdocdir}/libmirage
+%endif
