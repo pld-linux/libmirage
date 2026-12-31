@@ -1,4 +1,3 @@
-# TODO: libchdr >= 0.2 (for chd images)
 #
 # Conditional build:
 %bcond_without	apidocs		# gtk-doc API documentation
@@ -7,7 +6,7 @@ Summary:	CD-ROM image access library
 Summary(pl.UTF-8):	Biblioteka do obsługi obrazów CD-ROM
 Name:		libmirage
 Version:	3.3.3
-Release:	1
+Release:	2
 License:	GPL v2+
 Group:		Libraries
 Source0:	https://downloads.sourceforge.net/cdemu/%{name}-%{version}.tar.xz
@@ -20,6 +19,7 @@ BuildRequires:	glib2-devel >= 1:2.58
 BuildRequires:	gobject-introspection-devel >= 1.42.0
 %{?with_apidocs:BuildRequires:	gtk-doc >= 1.4}
 BuildRequires:	intltool >= 0.21
+BuildRequires:	libchdr-devel >= 0.2
 BuildRequires:	libgcrypt-devel
 BuildRequires:	libsamplerate-devel >= 0.1.0
 BuildRequires:	libsndfile-devel >= 1.0.0
@@ -32,6 +32,7 @@ Requires(post,postun):	/sbin/ldconfig
 Requires(post,postun):	shared-mime-info
 Requires:	bzip2%{?_isa} >= 1.0.0
 Requires:	glib2%{?_isa} >= 1:2.58
+Requires:	libchdr%{?_isa} >= 0.2
 Requires:	xz-libs%{?_isa} >= 5.0.0
 Requires:	zlib%{?_isa} >= 1.2.4
 BuildRoot:	%{tmpdir}/%{name}-%{version}-root-%(id -u -n)
